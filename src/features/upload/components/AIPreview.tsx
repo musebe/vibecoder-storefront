@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Cloudinary } from '@cloudinary/url-gen';
-import { scale } from '@cloudinary/url-gen/actions/resize';
 import {
   generativeBackgroundReplace,
   generativeRestore,
   generativeReplace,
   generativeRecolor,
 } from '@cloudinary/url-gen/actions/effect';
+import { scale } from '@cloudinary/url-gen/actions/resize';
 import { useRouter } from '@tanstack/react-router';
 import { saveMasteredImage } from '../server/upload.fn';
 import { CompareSlider } from './CompareSlider';
@@ -16,11 +16,16 @@ const cld = new Cloudinary({
   cloud: { cloudName: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME },
 });
 
-export function AIPreview({ publicId, config, masteredChain, onRework }: any) {
+export function AIPreview({
+  publicId,
+  config,
+  masteredChain,
+  onRework,
+  variant = 'editor', // New Prop: defaults to 'editor'
+}: any) {
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
 
-  // Separate instances to ensure unique transformation chains
   const rawImage = cld
     .image(publicId)
     .format('auto')
@@ -32,27 +37,19 @@ export function AIPreview({ publicId, config, masteredChain, onRework }: any) {
     .quality('auto')
     .resize(scale().width(800));
 
-  /**
-   * RECONSTRUCTION LOGIC
-   * Priority 1: Use live Art Director config
-   * Priority 2: Use saved metadata chain for Gallery
-   */
   if (config) {
     if (config.restore) aiImage.effect(generativeRestore());
     if (config.bgReplace)
       aiImage.effect(generativeBackgroundReplace().prompt(config.bgReplace));
-    if (config.recolor?.item && config.recolor?.color) {
+    if (config.recolor?.item && config.recolor?.color)
       aiImage.effect(
         generativeRecolor(config.recolor.item, config.recolor.color),
       );
-    }
-    if (config.replace?.from && config.replace?.to) {
+    if (config.replace?.from && config.replace?.to)
       aiImage.effect(
         generativeReplace().from(config.replace.from).to(config.replace.to),
       );
-    }
   } else if (masteredChain) {
-    // This is the fix for the Gallery view not showing the AI master
     aiImage.addTransformation(masteredChain);
   }
 
@@ -73,9 +70,11 @@ export function AIPreview({ publicId, config, masteredChain, onRework }: any) {
     <div className='w-full space-y-4 animate-in fade-in duration-500'>
       <CompareSlider before={rawImage} after={aiImage} onRework={onRework} />
       <ActionBar
-        url={aiImage.toURL()}
+        beforeUrl={rawImage.toURL()}
+        afterUrl={aiImage.toURL()}
         onSave={handleSave}
         isSaving={isSaving}
+        allowSave={variant === 'editor'} // Only show Save button in editor mode
       />
     </div>
   );

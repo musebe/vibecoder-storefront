@@ -56,6 +56,7 @@ function Home() {
 
             <section className='lg:col-span-2'>
               {newUploadId ? (
+                /* Primary Editor: Uses default variant="editor" (Full Controls) */
                 <AIPreview publicId={newUploadId} config={aiConfig} />
               ) : (
                 <div className='h-full border-2 border-dashed border-gray-100 rounded-[3rem] bg-gray-50 flex items-center justify-center text-gray-300 italic'>
@@ -86,13 +87,15 @@ function Home() {
                 key={img.publicId}
                 className='hover:scale-[1.02] transition-transform cursor-pointer'
               >
-                {/* CRITICAL FIX: Pass 'masteredChain' so the card knows how 
-                  to reconstruct the AI view from saved metadata.
+                {/* CRITICAL FIX: 
+                  1. Pass 'masteredChain' for persistence.
+                  2. Pass variant="grid" to hide the big Save button and fix overlapping.
                 */}
                 <AIPreview
                   publicId={img.publicId}
                   masteredChain={img.masteredChain}
                   onRework={() => handleRework(img.publicId)}
+                  variant='grid'
                 />
               </div>
             ))}
